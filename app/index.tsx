@@ -37,8 +37,7 @@ export default function IndexScreen() {
         <View>
           <Text style={s.kicker}>Contributor workspace</Text>
           <View style={s.goldRule} />
-          <Text style={s.title}>Your data,{'
-'}on your terms.</Text>
+          <Text style={s.title}>Your data,{'\n'}on your terms.</Text>
         </View>
         <View style={s.avatar}>
           <Text style={s.avatarText}>{session.user.email?.slice(0, 1).toUpperCase() ?? 'S'}</Text>
