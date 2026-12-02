@@ -1,7 +1,7 @@
 import { View, Text, Switch, StyleSheet, TouchableOpacity, Alert, ScrollView, Pressable } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useDataContext } from '../src/context/DataContext';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, type ComponentProps } from 'react';
 import { colors, spacing, radius, font } from '../src/theme';
 import { getDeviceInstallId } from '../src/lib/permissions';
 import { getSessionUserId } from '../src/services/syncService';
@@ -13,7 +13,7 @@ type ModulePermissionDraft = {
   can_sell: boolean;
 };
 
-const MODULE_DESCRIPTIONS: Record<ModuleKey, { title: string; desc: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'] }> = {
+const MODULE_DESCRIPTIONS: Record<ModuleKey, { title: string; desc: string; icon: ComponentProps<typeof MaterialCommunityIcons>['name'] }> = {
   connectivity: {
     title: 'Network activity',
     desc: 'Network type, connection status, and carrier information.',
@@ -278,7 +278,7 @@ function ModulePermissionRow({
 }: {
   title: string;
   description: string;
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
   canCollect: boolean;
   canSell: boolean;
   onCollectToggle: (value: boolean) => void;
