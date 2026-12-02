@@ -1,6 +1,5 @@
-import { View, Text, Switch, StyleSheet, TouchableOpacity, Alert, ScrollView, Pressable } from 'react-native';
+import { View, Text, Switch, StyleSheet, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useDataContext } from '../src/context/DataContext';
 import { useEffect, useState, useCallback, type ComponentProps } from 'react';
 import { colors, spacing, radius, font } from '../src/theme';
 import { getDeviceInstallId } from '../src/lib/permissions';
@@ -42,10 +41,6 @@ const MODULE_DESCRIPTIONS: Record<ModuleKey, { title: string; desc: string; icon
 };
 
 export default function SettingsScreen() {
-  const { consent, persistConsent } = useDataContext();
-  const [draft, setDraft] = useState(consent);
-  const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<'consent' | 'modules'>('modules');
   const [modules, setModules] = useState<Record<ModuleKey, ModulePermissionDraft>>({
     connectivity: { can_collect: false, can_sell: false },
     device_health: { can_collect: false, can_sell: false },
@@ -54,10 +49,6 @@ export default function SettingsScreen() {
     location_coarse: { can_collect: false, can_sell: false },
   });
   const [moduleSaving, setModuleSaving] = useState(false);
-
-  useEffect(() => {
-    setDraft(consent);
-  }, [consent]);
 
   useEffect(() => {
     const loadModulePermissions = async () => {
@@ -91,20 +82,6 @@ export default function SettingsScreen() {
 
     void loadModulePermissions();
   }, []);
-
-  const dirty =
-    draft.deviceInfo !== consent.deviceInfo ||
-    draft.demographics !== consent.demographics ||
-    draft.usageTelemetry !== consent.usageTelemetry ||
-    draft.locationData !== consent.locationData ||
-    draft.appUsage !== consent.appUsage;
-
-  async function handleSaveConsent() {
-    setSaving(true);
-    const ok = await persistConsent(draft);
-    setSaving(false);
-    Alert.alert(ok ? 'Preferences saved' : 'Unable to save', ok ? 'Your legacy preferences have been updated.' : 'Please try again in a moment.');
-  }
 
   const handleModuleCollectToggle = useCallback((moduleKey: ModuleKey, value: boolean) => {
     setModules((previous) => ({
@@ -171,17 +148,6 @@ export default function SettingsScreen() {
       <Text style={s.title}>Sharing controls</Text>
       <Text style={s.subtitle}>Choose what Sovrn can collect and whether buyer-safe, aggregated outputs can include it.</Text>
 
-      <View style={s.tabs}>
-        <Pressable style={[s.tab, tab === 'modules' && s.tabActive]} onPress={() => setTab('modules')}>
-          <Text style={[s.tabText, tab === 'modules' && s.tabTextActive]}>Data modules</Text>
-        </Pressable>
-        <Pressable style={[s.tab, tab === 'consent' && s.tabActive]} onPress={() => setTab('consent')}>
-          <Text style={[s.tabText, tab === 'consent' && s.tabTextActive]}>Legacy controls</Text>
-        </Pressable>
-      </View>
-
-      {tab === 'modules' ? (
-        <>
           <View style={s.notice}>
             <MaterialCommunityIcons name="shield-check-outline" size={21} color={colors.goldSoft} />
             <Text style={s.noticeText}>Sharing is always aggregated and de-identified. You can turn off any category at any time.</Text>
@@ -212,58 +178,8 @@ export default function SettingsScreen() {
           >
             <Text style={s.saveBtnText}>{moduleSaving ? 'Saving controls…' : 'Save sharing controls'}</Text>
           </TouchableOpacity>
-        </>
-      ) : (
-        <>
-          <View style={s.notice}>
-            <MaterialCommunityIcons name="history" size={21} color={colors.goldSoft} />
-            <Text style={s.noticeText}>These are legacy preferences retained for compatibility with earlier app versions.</Text>
-          </View>
-          <View style={s.moduleList}>
-            <ConsentToggle title="Device info" description="Model, OS, screen size, battery, and device memory" value={draft.deviceInfo} onToggle={(value) => setDraft({ ...draft, deviceInfo: value })} />
-            <View style={s.divider} />
-            <ConsentToggle title="Usage telemetry" description="Network, charging patterns, and performance" value={draft.usageTelemetry} onToggle={(value) => setDraft({ ...draft, usageTelemetry: value })} />
-            <View style={s.divider} />
-            <ConsentToggle title="Location data" description="City or regional location when allowed" value={draft.locationData} onToggle={(value) => setDraft({ ...draft, locationData: value })} />
-            <View style={s.divider} />
-            <ConsentToggle title="App usage" description="Daily app counts and session patterns when permitted" value={draft.appUsage} onToggle={(value) => setDraft({ ...draft, appUsage: value })} />
-          </View>
 
-          {dirty ? (
-            <TouchableOpacity
-              style={[s.saveBtn, saving && s.buttonDisabled]}
-              onPress={handleSaveConsent}
-              disabled={saving}
-              activeOpacity={0.85}
-            >
-              <Text style={s.saveBtnText}>{saving ? 'Saving preferences…' : 'Save legacy preferences'}</Text>
-            </TouchableOpacity>
-          ) : null}
-        </>
-      )}
     </ScrollView>
-  );
-}
-
-function ConsentToggle({
-  title,
-  description,
-  value,
-  onToggle,
-}: {
-  title: string;
-  description: string;
-  value: boolean;
-  onToggle: (value: boolean) => void;
-}) {
-  return (
-    <View style={s.toggleRow}>
-      <View style={s.toggleText}>
-        <Text style={s.moduleTitle}>{title}</Text>
-        <Text style={s.moduleDesc}>{description}</Text>
-      </View>
-      <Switch value={value} onValueChange={onToggle} trackColor={{ true: colors.accent, false: colors.surface }} thumbColor={colors.white} />
-    </View>
   );
 }
 
@@ -324,12 +240,6 @@ const s = StyleSheet.create({
   title: { color: colors.white, fontSize: font.xxl, fontWeight: '700', marginTop: spacing.lg },
   subtitle: { color: colors.textSecondary, fontSize: font.md, lineHeight: 22, marginTop: spacing.md, marginBottom: spacing.xl },
 
-  tabs: { flexDirection: 'row', backgroundColor: colors.bgRaised, borderRadius: radius.md, borderColor: colors.border, borderWidth: 1, padding: 4, marginBottom: spacing.lg },
-  tab: { flex: 1, borderRadius: radius.sm, paddingVertical: 11, paddingHorizontal: spacing.sm },
-  tabActive: { backgroundColor: colors.accent },
-  tabText: { color: colors.textTertiary, fontSize: font.sm, fontWeight: '700', textAlign: 'center' },
-  tabTextActive: { color: colors.white },
-
   notice: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.goldDim, borderRadius: radius.md, padding: spacing.lg, marginBottom: spacing.lg },
   noticeText: { flex: 1, color: colors.textSecondary, fontSize: font.sm, lineHeight: 19 },
 
@@ -347,7 +257,6 @@ const s = StyleSheet.create({
   controlHint: { color: colors.textMuted, fontSize: font.xs, marginTop: 2 },
   disabledText: { color: colors.textMuted },
 
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg },
   saveBtn: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 15, alignItems: 'center' },
   saveBtnText: { color: colors.white, fontSize: font.md, fontWeight: '700' },
   buttonDisabled: { opacity: 0.55 },
