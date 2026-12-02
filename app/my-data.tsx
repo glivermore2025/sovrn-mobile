@@ -1,7 +1,7 @@
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert, Pressable } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useDataContext } from '../src/context/DataContext';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { colors, spacing, radius, font } from '../src/theme';
 
 const deviceOptions = ['iPhone', 'Android Phone', 'PS5', 'Xbox', 'EV'];
@@ -167,7 +167,7 @@ function SnapshotRow({
   value,
   last,
 }: {
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
   label: string;
   value: string;
   last?: boolean;
