@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, ScrollView, Text, View, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useDataContext } from '../src/context/DataContext';
 import { useAuth } from '../src/context/AuthContext';
@@ -19,116 +20,117 @@ export default function IndexScreen() {
     refreshSnapshot,
     syncNow,
     claimCurrentDevice,
-  } =
-    useDataContext();
+  } = useDataContext();
   const { session, initializing } = useAuth();
 
   if (initializing || !session) return null;
 
-  return (
-    <ScrollView style={s.scroll} contentContainerStyle={s.container}>
-      <Text style={s.logo}>sovrn</Text>
+  const deviceStatus = deviceClaimRequired
+    ? 'Action needed'
+    : deviceId
+      ? 'Device linked'
+      : 'No device linked';
 
-      <View style={s.heroCard}>
-        <Text style={s.heroLabel}>Estimated Value</Text>
-        <Text style={s.heroAmount}>$0.00</Text>
-        <Text style={s.heroPending}>$0.00 pending</Text>
+  return (
+    <ScrollView style={s.scroll} contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
+      <View style={s.header}>
+        <View>
+          <Text style={s.kicker}>Contributor workspace</Text>
+          <View style={s.goldRule} />
+          <Text style={s.title}>Your data,{'
+'}on your terms.</Text>
+        </View>
+        <View style={s.avatar}>
+          <Text style={s.avatarText}>{session.user.email?.slice(0, 1).toUpperCase() ?? 'S'}</Text>
+        </View>
+      </View>
+
+      <View style={s.valueCard}>
+        <View style={s.valueHeader}>
+          <View>
+            <Text style={s.valueLabel}>Estimated value</Text>
+            <Text style={s.valueAmount}>$0.00</Text>
+          </View>
+          <View style={s.valueMark}>
+            <MaterialCommunityIcons name="chart-line" size={22} color={colors.goldSoft} />
+          </View>
+        </View>
+        <Text style={s.valueDescription}>Value updates as eligible data categories build up.</Text>
       </View>
 
       <View style={s.statusRow}>
-        <View style={s.statusItem}>
-          <View style={[s.dot, contributing ? s.dotActive : s.dotInactive]} />
-          <Text style={s.statusText}>
-            {contributing ? 'Contributing' : 'Not Contributing'}
-          </Text>
-        </View>
-        <View style={s.statusItem}>
-          <View
-            style={[
-              s.dot,
-              deviceClaimRequired
-                ? s.dotWarning
-                : deviceId
-                  ? s.dotActive
-                  : s.dotInactive,
-            ]}
-          />
-          <Text style={s.statusText}>
-            {deviceClaimRequired
-              ? 'Claim Required'
-              : deviceId
-                ? 'Device Linked'
-                : 'No Device'}
-          </Text>
-        </View>
+        <StatusPill
+          label={contributing ? 'Contributing' : 'Sharing paused'}
+          tone={contributing ? 'success' : 'neutral'}
+        />
+        <StatusPill
+          label={deviceStatus}
+          tone={deviceClaimRequired ? 'warning' : deviceId ? 'success' : 'neutral'}
+        />
       </View>
 
       {!contributing && (
-        <TouchableOpacity style={s.ctaButton} onPress={() => router.push('/settings')}>
-          <Text style={s.ctaText}>Review Sharing Controls</Text>
-        </TouchableOpacity>
+        <Pressable style={s.notice} onPress={() => router.push('/settings')}>
+          <MaterialCommunityIcons name="shield-check-outline" size={20} color={colors.goldSoft} />
+          <View style={s.noticeText}>
+            <Text style={s.noticeTitle}>Complete your sharing controls</Text>
+            <Text style={s.noticeBody}>Choose what can contribute to buyer-safe datasets.</Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textTertiary} />
+        </Pressable>
       )}
 
       {deviceClaimRequired && (
         <View style={s.claimCard}>
-          <Text style={s.claimTitle}>Device claim required</Text>
-          <Text style={s.claimText}>
-            This device was previously linked to another Sovrn account. Claim it
-            for this account before syncing new device data.
-          </Text>
-          <Text style={s.claimFinePrint}>
-            Past data stays with the account that collected it. Future data from
-            this device will count for this account after you claim it.
-          </Text>
+          <Text style={s.kicker}>Device assignment</Text>
+          <Text style={s.claimTitle}>Claim this device to continue.</Text>
+          <Text style={s.claimBody}>Past data remains with the account that collected it. New data will count for this account after you claim this device.</Text>
           <TouchableOpacity
             style={s.claimButton}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
             onPress={() => {
               Alert.alert(
                 'Claim this device?',
                 'Future data from this device will count for this account. Past data will stay with the account that collected it.',
                 [
                   { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Claim Device',
-                    onPress: () => {
-                      void claimCurrentDevice();
-                    },
-                  },
+                  { text: 'Claim Device', onPress: () => void claimCurrentDevice() },
                 ],
               );
             }}
           >
-            <Text style={s.claimButtonText}>Claim Device</Text>
+            <Text style={s.claimButtonText}>Claim device</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      <View style={s.section}>
-        <View style={s.sectionHeader}>
-          <Text style={s.sectionTitle}>Device Snapshot</Text>
-          <Pressable onPress={refreshSnapshot}>
-            <Text style={s.actionLink}>Refresh</Text>
-          </Pressable>
+      <View style={s.sectionHeader}>
+        <View>
+          <Text style={s.sectionKicker}>Connected device</Text>
+          <Text style={s.sectionTitle}>Latest snapshot</Text>
         </View>
+        <Pressable onPress={refreshSnapshot} hitSlop={8}>
+          <Text style={s.actionLink}>Refresh</Text>
+        </Pressable>
+      </View>
 
+      <View style={s.snapshotCard}>
         {snapshot ? (
-          <View style={s.card}>
-            <InfoRow label="Device" value={snapshot.modelName ?? 'Unknown'} />
-            <InfoRow label="OS" value={snapshot.osVersion ?? 'Unknown'} />
+          <>
+            <InfoRow icon="cellphone" label="Device" value={snapshot.modelName ?? 'Unknown'} />
+            <InfoRow icon="android" label="OS version" value={snapshot.osVersion ?? 'Unknown'} />
             <InfoRow
+              icon="battery-medium"
               label="Battery"
-              value={
-                snapshot.batteryLevel != null
-                  ? Math.round(snapshot.batteryLevel * 100) + '%'
-                  : 'Unknown'
-              }
+              value={snapshot.batteryLevel != null ? Math.round(snapshot.batteryLevel * 100) + '%' : 'Unknown'}
             />
-            <InfoRow label="Network" value={snapshot.networkType ?? 'Unknown'} last />
-          </View>
+            <InfoRow icon="wifi" label="Network" value={snapshot.networkType ?? 'Unknown'} last />
+          </>
         ) : (
-          <View style={s.card}>
-            <Text style={s.emptyText}>No snapshot captured yet</Text>
+          <View style={s.emptyState}>
+            <MaterialCommunityIcons name="cellphone-link" size={26} color={colors.textTertiary} />
+            <Text style={s.emptyTitle}>No device snapshot yet</Text>
+            <Text style={s.emptyBody}>Refresh to capture this device’s current details.</Text>
           </View>
         )}
       </View>
@@ -137,183 +139,119 @@ export default function IndexScreen() {
         style={[s.syncButton, syncing && s.buttonDisabled]}
         onPress={syncNow}
         disabled={syncing}
-        activeOpacity={0.7}
+        activeOpacity={0.85}
       >
-        <Text style={s.syncButtonText}>{syncing ? 'Syncing...' : 'Sync Now'}</Text>
+        <MaterialCommunityIcons name={syncing ? 'progress-clock' : 'sync'} size={20} color={colors.white} />
+        <Text style={s.syncButtonText}>{syncing ? 'Syncing data…' : 'Sync data now'}</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={s.previewButton}
-        onPress={() => router.push('/buyer')}
-        activeOpacity={0.7}
-      >
-        <Text style={s.previewButtonText}>Buyer Preview</Text>
-      </TouchableOpacity>
+      <Pressable style={s.secondaryAction} onPress={() => router.push('/my-data')}>
+        <Text style={s.secondaryActionText}>Review my data profile</Text>
+        <MaterialCommunityIcons name="arrow-right" size={18} color={colors.goldSoft} />
+      </Pressable>
 
-      {lastSyncedAt && (
-        <Text style={s.syncNote}>
-          Last synced {new Date(lastSyncedAt).toLocaleString()}
-        </Text>
+      {(lastSyncedAt || lastSyncFeedback) && (
+        <View style={s.feedback}>
+          <Text style={s.feedbackTitle}>Sync status</Text>
+          {lastSyncedAt ? <Text style={s.feedbackText}>Last synced {new Date(lastSyncedAt).toLocaleString()}</Text> : null}
+          {lastSyncFeedback ? <Text style={s.feedbackText}>{lastSyncFeedback.message}</Text> : null}
+        </View>
       )}
-
-      {lastSyncFeedback && (
-        <Text style={s.syncNote}>{lastSyncFeedback.message}</Text>
-      )}
-
-      <Text style={s.tagline}>Your data, your controls.</Text>
     </ScrollView>
   );
 }
 
-function InfoRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
+function StatusPill({ label, tone }: { label: string; tone: 'success' | 'warning' | 'neutral' }) {
+  const dotStyle = tone === 'success' ? s.dotSuccess : tone === 'warning' ? s.dotWarning : s.dotNeutral;
+  return (
+    <View style={s.statusPill}>
+      <View style={[s.dot, dotStyle]} />
+      <Text style={s.statusText} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+function InfoRow({
+  icon,
+  label,
+  value,
+  last,
+}: {
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  label: string;
+  value: string;
+  last?: boolean;
+}) {
   return (
     <View style={[s.infoRow, !last && s.infoRowBorder]}>
-      <Text style={s.infoLabel}>{label}</Text>
-      <Text style={s.infoValue}>{value}</Text>
+      <View style={s.infoLabelWrap}>
+        <MaterialCommunityIcons name={icon} size={18} color={colors.textTertiary} />
+        <Text style={s.infoLabel}>{label}</Text>
+      </View>
+      <Text style={s.infoValue} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.bg },
-  container: { padding: spacing.xxl, paddingBottom: 40 },
+  container: { padding: spacing.xl, paddingBottom: spacing.xxxxl },
 
-  logo: {
-    color: colors.white,
-    fontSize: font.xl,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    marginBottom: spacing.xxl,
-  },
+  header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: spacing.xxl },
+  kicker: { color: colors.goldSoft, fontSize: font.xs, fontWeight: '700', letterSpacing: 1.5, textTransform: 'uppercase' },
+  goldRule: { height: 2, width: 38, backgroundColor: colors.gold, marginTop: spacing.sm },
+  title: { color: colors.white, fontSize: font.xxl, fontWeight: '700', lineHeight: 35, marginTop: spacing.lg },
+  avatar: { width: 42, height: 42, borderRadius: radius.full, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: colors.goldSoft, fontSize: font.lg, fontWeight: '700' },
 
-  heroCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    padding: spacing.xxl,
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  heroLabel: { color: colors.textSecondary, fontSize: font.sm, marginBottom: spacing.xs },
-  heroAmount: {
-    color: colors.white,
-    fontSize: font.hero,
-    fontWeight: '700',
-    letterSpacing: -2,
-  },
-  heroPending: {
-    color: colors.textTertiary,
-    fontSize: font.sm,
-    marginTop: spacing.xs,
-  },
+  valueCard: { backgroundColor: colors.cardRaised, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, padding: spacing.xl, marginBottom: spacing.lg },
+  valueHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  valueLabel: { color: colors.textSecondary, fontSize: font.sm },
+  valueAmount: { color: colors.white, fontSize: font.hero, fontWeight: '700', marginTop: spacing.xs },
+  valueMark: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: colors.goldDim, alignItems: 'center', justifyContent: 'center' },
+  valueDescription: { color: colors.textTertiary, fontSize: font.sm, lineHeight: 19, marginTop: spacing.md },
 
-  statusRow: {
-    flexDirection: 'row',
-    gap: spacing.lg,
-    marginBottom: spacing.xl,
-  },
-  statusItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: radius.full,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  dotActive: { backgroundColor: colors.accent },
-  dotInactive: { backgroundColor: colors.textMuted },
+  statusRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl },
+  statusPill: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.full, backgroundColor: colors.bgRaised, borderWidth: 1, borderColor: colors.border, paddingVertical: 10, paddingHorizontal: spacing.md },
+  dot: { width: 7, height: 7, borderRadius: radius.full },
+  dotSuccess: { backgroundColor: colors.success },
   dotWarning: { backgroundColor: colors.warning },
-  statusText: { color: colors.textSecondary, fontSize: font.sm },
+  dotNeutral: { backgroundColor: colors.textMuted },
+  statusText: { color: colors.textSecondary, fontSize: font.sm, fontWeight: '600', flexShrink: 1 },
 
-  ctaButton: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.lg,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  ctaText: { color: colors.bg, fontSize: font.md, fontWeight: '700' },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.goldDim, padding: spacing.lg, marginBottom: spacing.xl },
+  noticeText: { flex: 1 },
+  noticeTitle: { color: colors.white, fontSize: font.md, fontWeight: '700' },
+  noticeBody: { color: colors.textSecondary, fontSize: font.sm, lineHeight: 18, marginTop: 2 },
 
-  section: { marginBottom: spacing.xl },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  sectionTitle: { color: colors.white, fontSize: font.lg, fontWeight: '600' },
-  actionLink: { color: colors.accent, fontSize: font.sm, fontWeight: '500' },
+  claimCard: { backgroundColor: colors.card, borderColor: colors.warning, borderWidth: 1, borderRadius: radius.lg, marginBottom: spacing.xl, padding: spacing.lg },
+  claimTitle: { color: colors.white, fontSize: font.lg, fontWeight: '700', marginTop: spacing.sm },
+  claimBody: { color: colors.textSecondary, fontSize: font.sm, lineHeight: 20, marginTop: spacing.sm },
+  claimButton: { alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: radius.md, marginTop: spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: 11 },
+  claimButtonText: { color: colors.bg, fontSize: font.sm, fontWeight: '700' },
 
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-  },
-  infoRowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-  },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: spacing.md },
+  sectionKicker: { color: colors.textMuted, fontSize: font.xs, fontWeight: '700', letterSpacing: 1.1, textTransform: 'uppercase' },
+  sectionTitle: { color: colors.white, fontSize: font.xl, fontWeight: '700', marginTop: 3 },
+  actionLink: { color: colors.goldSoft, fontSize: font.sm, fontWeight: '700' },
+
+  snapshotCard: { backgroundColor: colors.bgRaised, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.lg, gap: spacing.md },
+  infoRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+  infoLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
   infoLabel: { color: colors.textSecondary, fontSize: font.md },
-  infoValue: { color: colors.white, fontSize: font.md, fontWeight: '500' },
-  emptyText: { color: colors.textTertiary, fontSize: font.md, textAlign: 'center', padding: spacing.lg },
+  infoValue: { color: colors.white, fontSize: font.md, fontWeight: '700', maxWidth: '52%', textAlign: 'right' },
+  emptyState: { alignItems: 'center', paddingVertical: spacing.xxxl },
+  emptyTitle: { color: colors.white, fontSize: font.md, fontWeight: '700', marginTop: spacing.md },
+  emptyBody: { color: colors.textTertiary, fontSize: font.sm, marginTop: spacing.xs, textAlign: 'center' },
 
-  claimCard: {
-    backgroundColor: colors.card,
-    borderColor: colors.warning,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    marginBottom: spacing.xl,
-    padding: spacing.lg,
-  },
-  claimTitle: { color: colors.white, fontSize: font.lg, fontWeight: '700', marginBottom: spacing.sm },
-  claimText: { color: colors.textSecondary, fontSize: font.md, lineHeight: 21, marginBottom: spacing.sm },
-  claimFinePrint: { color: colors.textTertiary, fontSize: font.sm, lineHeight: 19, marginBottom: spacing.md },
-  claimButton: {
-    backgroundColor: colors.warning,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  claimButtonText: { color: colors.bg, fontSize: font.md, fontWeight: '700' },
+  syncButton: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 15 },
+  syncButtonText: { color: colors.white, fontSize: font.md, fontWeight: '700' },
+  buttonDisabled: { opacity: 0.55 },
+  secondaryAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  secondaryActionText: { color: colors.goldSoft, fontSize: font.sm, fontWeight: '700' },
 
-  syncButton: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  previewButton: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.lg,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  buttonDisabled: { opacity: 0.4 },
-  syncButtonText: { color: colors.white, fontSize: font.md, fontWeight: '600' },
-  previewButtonText: { color: colors.bg, fontSize: font.md, fontWeight: '600' },
-
-  syncNote: {
-    color: colors.textMuted,
-    fontSize: font.xs,
-    textAlign: 'center',
-    marginBottom: spacing.xxl,
-  },
-
-  tagline: {
-    color: colors.textMuted,
-    fontSize: font.xs,
-    textAlign: 'center',
-    letterSpacing: 0.5,
-  },
+  feedback: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator, marginTop: spacing.md, paddingTop: spacing.lg },
+  feedbackTitle: { color: colors.textSecondary, fontSize: font.sm, fontWeight: '700', marginBottom: spacing.xs },
+  feedbackText: { color: colors.textTertiary, fontSize: font.xs, lineHeight: 18 },
 });
