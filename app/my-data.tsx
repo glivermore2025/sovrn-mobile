@@ -34,8 +34,7 @@ export default function MyDataScreen() {
     <ScrollView style={s.scroll} contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
       <Text style={s.kicker}>Contributor profile</Text>
       <View style={s.goldRule} />
-      <Text style={s.title}>Make your data{'
-'}more useful.</Text>
+      <Text style={s.title}>Make your data{'\n'}more useful.</Text>
       <Text style={s.subtitle}>These details improve how Sovrn matches your opted-in data to buyer-safe marketplace pools.</Text>
 
       <View style={s.formCard}>
