@@ -188,8 +188,8 @@ export default function IndexScreen() {
         <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textTertiary} />
       </Pressable>
 
-      <Pressable style={s.secondaryAction} onPress={() => router.push('/my-data')}>
-        <Text style={s.secondaryActionText}>Review my data profile</Text>
+      <Pressable style={s.secondaryAction} onPress={() => router.push('/data-profile')}>
+        <Text style={s.secondaryActionText}>Open my data profile</Text>
         <MaterialCommunityIcons name="arrow-right" size={18} color={colors.goldSoft} />
       </Pressable>
 
