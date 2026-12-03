@@ -154,17 +154,21 @@ function CollectionCard({
   section,
   module,
   locationPermission,
+  eventsReadable,
 }: {
   section: ProfileSection;
   module?: DataProfileModule;
   locationPermission?: DataProfileOverview['locationPermission'];
+  eventsReadable: boolean;
 }) {
   const active = module?.canCollect ?? false;
-  const recordLabel = section.key === 'activity_rhythm'
-    ? 'Not active'
-    : module?.recordCount == null
-      ? 'Profile data'
-      : `${module.recordCount} records`;
+  const recordLabel = !eventsReadable
+    ? 'Unavailable'
+    : section.key === 'activity_rhythm'
+      ? 'Not active'
+      : module?.recordCount == null
+        ? 'Profile data'
+        : `${module.recordCount} records`;
   const locationNote = section.key === 'location_coarse' && locationPermission
     ? `Android location access: ${locationPermission}`
     : null;
