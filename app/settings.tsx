@@ -1,4 +1,4 @@
-import { View, Text, Switch, StyleSheet, TouchableOpacity, Alert, ScrollView } from 'react-native';
+import { View, Text, Switch, StyleSheet, TouchableOpacity, Alert, ScrollView, AppState, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useState, useCallback, type ComponentProps } from 'react';
 import { colors, spacing, radius, font } from '../src/theme';
@@ -6,6 +6,11 @@ import { getDeviceInstallId } from '../src/lib/permissions';
 import { getSessionUserId } from '../src/services/syncService';
 import { supabase } from '../src/lib/supabase';
 import type { ModuleKey } from '../src/types/dataModules';
+import {
+  isUsageAccessAvailable,
+  isUsageAccessGranted,
+  openUsageAccessSettings,
+} from '../src/services/usageAccess';
 
 type ModulePermissionDraft = {
   can_collect: boolean;
@@ -49,6 +54,22 @@ export default function SettingsScreen() {
     location_coarse: { can_collect: false, can_sell: false },
   });
   const [moduleSaving, setModuleSaving] = useState(false);
+  const [usageAccessGranted, setUsageAccessGranted] = useState(false);
+  const usageAccessAvailable = Platform.OS === 'android' && isUsageAccessAvailable();
+
+  const refreshUsageAccess = useCallback(async () => {
+    setUsageAccessGranted(await isUsageAccessGranted());
+  }, []);
+
+  useEffect(() => {
+    if (!usageAccessAvailable) return;
+
+    void refreshUsageAccess();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshUsageAccess();
+    });
+    return () => subscription.remove();
+  }, [refreshUsageAccess, usageAccessAvailable]);
 
   useEffect(() => {
     const loadModulePermissions = async () => {
@@ -153,6 +174,41 @@ export default function SettingsScreen() {
             <Text style={s.noticeText}>Sharing is always aggregated and de-identified. You can turn off any category at any time.</Text>
           </View>
 
+          {Platform.OS === 'android' ? (
+            <View style={s.usageCard}>
+              <View style={s.usageHeader}>
+                <View style={s.moduleIcon}>
+                  <MaterialCommunityIcons name="chart-timeline-variant" size={20} color={colors.goldSoft} />
+                </View>
+                <View style={s.toggleText}>
+                  <Text style={s.moduleTitle}>Android usage access</Text>
+                  <Text style={s.moduleDesc}>
+                    {usageAccessAvailable
+                      ? usageAccessGranted
+                        ? 'Granted. Sovrn can calculate today’s aggregate usage summary.'
+                        : 'Required before Usage patterns can collect a daily aggregate.'
+                      : 'Available after installing a Sovrn development or release build.'}
+                  </Text>
+                </View>
+                <View style={[s.usageStatus, usageAccessGranted && s.usageStatusGranted]}>
+                  <Text style={[s.usageStatusText, usageAccessGranted && s.usageStatusTextGranted]}>
+                    {usageAccessGranted ? 'Granted' : 'Needed'}
+                  </Text>
+                </View>
+              </View>
+              <Text style={s.usageBody}>Sovrn calculates only app count and total foreground duration on-device. App names and package IDs are never stored or uploaded.</Text>
+              <TouchableOpacity
+                style={[s.usageButton, !usageAccessAvailable && s.buttonDisabled]}
+                disabled={!usageAccessAvailable}
+                onPress={() => void openUsageAccessSettings()}
+                activeOpacity={0.85}
+              >
+                <Text style={s.usageButtonText}>{usageAccessGranted ? 'Review usage access' : 'Enable usage access'}</Text>
+                <MaterialCommunityIcons name="open-in-new" size={16} color={colors.bg} />
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
           <View style={s.moduleList}>
             {(Object.keys(modules) as ModuleKey[]).map((moduleKey, index) => (
               <View key={moduleKey}>
@@ -242,6 +298,16 @@ const s = StyleSheet.create({
 
   notice: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.goldDim, borderRadius: radius.md, padding: spacing.lg, marginBottom: spacing.lg },
   noticeText: { flex: 1, color: colors.textSecondary, fontSize: font.sm, lineHeight: 19 },
+
+  usageCard: { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.bgRaised, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg },
+  usageHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  usageStatus: { borderColor: colors.warning, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4 },
+  usageStatusGranted: { borderColor: colors.success },
+  usageStatusText: { color: colors.warning, fontSize: font.xs, fontWeight: '700' },
+  usageStatusTextGranted: { color: colors.success },
+  usageBody: { color: colors.textSecondary, fontSize: font.sm, lineHeight: 19, marginTop: spacing.md },
+  usageButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.sm, backgroundColor: colors.gold, borderRadius: radius.md, marginTop: spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: 11 },
+  usageButtonText: { color: colors.bg, fontSize: font.sm, fontWeight: '700' },
 
   moduleList: { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.bgRaised, borderRadius: radius.lg, overflow: 'hidden', marginBottom: spacing.xl },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
