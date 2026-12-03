@@ -7,6 +7,7 @@ const manifest = fs.readFileSync(manifestPath, 'utf8');
 const allowed = new Set([
   'android.permission.ACCESS_COARSE_LOCATION',
   'android.permission.INTERNET',
+  'android.permission.PACKAGE_USAGE_STATS',
 ]);
 
 const sensitiveBlocked = new Set([
