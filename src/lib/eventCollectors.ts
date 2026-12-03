@@ -7,8 +7,8 @@ import * as Device from 'expo-device';
 import * as Battery from 'expo-battery';
 import * as Network from 'expo-network';
 import * as Location from 'expo-location';
-import Constants from 'expo-constants';
 import { Dimensions, Platform } from 'react-native';
+import { getDailyUsageAggregate } from '../services/usageAccess';
 import type {
   DeviceHealthEventPayload,
   LocationCoarseEventPayload,
@@ -142,11 +142,18 @@ export async function collectActivityRhythmPayload(): Promise<ActivityRhythmEven
     return null;
   }
 
-  if (Constants.appOwnership === 'expo') return null;
+  const aggregate = await getDailyUsageAggregate();
+  if (!aggregate?.permissionGranted) return null;
 
-  // react-native-usage-stats is a custom native module and is not available in
-  // Expo Go. Keep this disabled until the app runs in a custom dev/store build.
-  return null;
+  return {
+    apps_used_count: aggregate.appsUsedCount,
+    total_foreground_time: aggregate.totalForegroundTimeMillis,
+    window_start: new Date(aggregate.windowStart).toISOString(),
+    window_end: new Date(aggregate.windowEnd).toISOString(),
+    permission_granted: true,
+    platform: Platform.OS,
+    app_collected_at: new Date().toISOString(),
+  };
 }
 
 /**
