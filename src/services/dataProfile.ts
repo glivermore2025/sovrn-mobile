@@ -83,7 +83,7 @@ export async function getDataProfileOverview(): Promise<DataProfileOverview> {
   ]);
 
   const modules = Object.fromEntries(
-    moduleKeys.map((key) => [key, emptyModule(key, permissions[key])]),
+    moduleKeys.map((key) => [key, emptyModule(key, permissions[key as keyof typeof permissions])]),
   ) as Record<ModuleKey, DataProfileModule>;
 
   for (const summary of eventSummaries) {
