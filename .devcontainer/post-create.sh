@@ -17,7 +17,11 @@ rm -rf "$ANDROID_HOME/cmdline-tools/latest"
 unzip -q android-tools.zip -d "$ANDROID_HOME/cmdline-tools"
 mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 
+# `yes` exits with SIGPIPE after sdkmanager accepts the final prompt. Do not
+# treat that expected exit as a failed provisioning step under `pipefail`.
+set +o pipefail
 yes | sdkmanager --licenses
+set -o pipefail
 sdkmanager \
   "platform-tools" \
   "platforms;android-35" \
