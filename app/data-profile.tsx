@@ -112,7 +112,7 @@ export default function DataProfileScreen() {
       ) : (
         sections.map((section) => {
           const module = overview?.modules[section.key];
-          return <CollectionCard key={section.key} section={section} module={module} locationPermission={overview?.locationPermission} />;
+          return <CollectionCard key={section.key} section={section} module={module} locationPermission={overview?.locationPermission} eventsReadable={overview?.eventsReadable ?? false} />;
         })
       )}
 
@@ -186,7 +186,7 @@ function CollectionCard({
         ))}
       </View>
       {locationNote ? <Text style={s.locationNote}>{locationNote}</Text> : null}
-      {module?.lastCollectedAt ? <Text style={s.lastCollected}>Last collected {new Date(module.lastCollectedAt).toLocaleString()}</Text> : null}
+      {!eventsReadable ? <Text style={s.lastCollected}>Record totals are temporarily unavailable. Try again after your next sync.</Text> : null}\n      {eventsReadable && module?.lastCollectedAt ? <Text style={s.lastCollected}>Last collected {new Date(module.lastCollectedAt).toLocaleString()}</Text> : null}
     </View>
   );
 }
