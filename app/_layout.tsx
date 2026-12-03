@@ -101,6 +101,7 @@ function AppTabs() {
           tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
         }}
       />
+      <Tabs.Screen name="surveys" options={{ href: null }} />
       <Tabs.Screen name="login" options={{ href: null }} />
       <Tabs.Screen name="check-email" options={{ href: null }} />
       <Tabs.Screen name="account" options={{ href: null }} />
