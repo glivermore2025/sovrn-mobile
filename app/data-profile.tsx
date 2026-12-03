@@ -154,7 +154,7 @@ function CollectionCard({
   section,
   module,
   locationPermission,
-  eventsReadable,
+  eventsReadable = false,
 }: {
   section: ProfileSection;
   module?: DataProfileModule;
