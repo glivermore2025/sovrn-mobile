@@ -43,70 +43,73 @@ function AppTabs() {
   if (!session) return <Login />;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: colors.bg },
-        tabBarStyle: {
-          backgroundColor: colors.bgRaised,
-          borderTopColor: colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: 72,
-          paddingTop: 9,
-          paddingBottom: 10,
-        },
-        tabBarActiveTintColor: colors.goldSoft,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '700',
-          letterSpacing: 0.2,
-          marginTop: 2,
-        },
-        tabBarItemStyle: { paddingVertical: 1 },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ focused }) => <TabIcon name="index" focused={focused} />,
+    <DataProvider>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: colors.bg },
+          tabBarStyle: {
+            backgroundColor: colors.bgRaised,
+            borderTopColor: colors.border,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            height: 72,
+            paddingTop: 9,
+            paddingBottom: 10,
+          },
+          tabBarActiveTintColor: colors.goldSoft,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarLabelStyle: {
+            fontSize: 10,
+            fontWeight: '700',
+            letterSpacing: 0.2,
+            marginTop: 2,
+          },
+          tabBarItemStyle: { paddingVertical: 1 },
         }}
-      />
-      <Tabs.Screen
-        name="my-data"
-        options={{
-          title: 'My Data',
-          tabBarIcon: ({ focused }) => <TabIcon name="my-data" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="buyer"
-        options={{
-          title: 'Buyer',
-          tabBarIcon: ({ focused }) => <TabIcon name="buyer" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          tabBarIcon: ({ focused }) => <TabIcon name="settings" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen name="data-profile" options={{ href: null }} />\n      <Tabs.Screen name="surveys" options={{ href: null }} />
-      <Tabs.Screen name="login" options={{ href: null }} />
-      <Tabs.Screen name="check-email" options={{ href: null }} />
-      <Tabs.Screen name="account" options={{ href: null }} />
-      <Tabs.Screen name="debug" options={{ href: null }} />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Home',
+            tabBarIcon: ({ focused }) => <TabIcon name="index" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="my-data"
+          options={{
+            title: 'My Data',
+            tabBarIcon: ({ focused }) => <TabIcon name="my-data" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="buyer"
+          options={{
+            title: 'Buyer',
+            tabBarIcon: ({ focused }) => <TabIcon name="buyer" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="settings"
+          options={{
+            title: 'Settings',
+            tabBarIcon: ({ focused }) => <TabIcon name="settings" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'Profile',
+            tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen name="data-profile" options={{ href: null }} />
+        <Tabs.Screen name="surveys" options={{ href: null }} />
+        <Tabs.Screen name="login" options={{ href: null }} />
+        <Tabs.Screen name="check-email" options={{ href: null }} />
+        <Tabs.Screen name="account" options={{ href: null }} />
+        <Tabs.Screen name="debug" options={{ href: null }} />
+      </Tabs>
+    </DataProvider>
   );
 }
 
@@ -139,15 +142,13 @@ function AuthLinkHandler() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <DataProvider>
-        <SafeAreaProvider>
-          <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-            <StatusBar style="light" />
-            <AuthLinkHandler />
-            <AppTabs />
-          </SafeAreaView>
-        </SafeAreaProvider>
-      </DataProvider>
+      <SafeAreaProvider>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+          <StatusBar style="light" />
+          <AuthLinkHandler />
+          <AppTabs />
+        </SafeAreaView>
+      </SafeAreaProvider>
     </AuthProvider>
   );
 }
