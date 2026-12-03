@@ -162,13 +162,21 @@ function CollectionCard({
   eventsReadable: boolean;
 }) {
   const active = module?.canCollect ?? false;
+  const notCollectingYet = section.key === 'activity_rhythm' && !module?.lastCollectedAt;
   const recordLabel = !eventsReadable
     ? 'Unavailable'
-    : section.key === 'activity_rhythm'
+    : notCollectingYet
       ? 'Not active'
       : module?.recordCount == null
         ? 'Profile data'
         : `${module.recordCount} records`;
+  const collectionStatus = !active
+    ? 'Collection is off'
+    : notCollectingYet
+      ? 'Enabled, not collecting yet'
+      : module?.canShare
+        ? 'Collecting and eligible to share'
+        : 'Collecting privately';
   const locationNote = section.key === 'location_coarse' && locationPermission
     ? `Android location access: ${locationPermission}`
     : null;
@@ -179,7 +187,7 @@ function CollectionCard({
         <View style={s.collectionIcon}><MaterialCommunityIcons name={section.icon} size={20} color={active ? colors.goldSoft : colors.textTertiary} /></View>
         <View style={s.collectionTitleWrap}>
           <Text style={s.collectionTitle}>{section.title}</Text>
-          <Text style={s.collectionStatus}>{active ? (module?.canShare ? 'Collecting and eligible to share' : 'Collecting privately') : 'Collection is off'}</Text>
+          <Text style={s.collectionStatus}>{collectionStatus}</Text>
         </View>
         <View style={[s.recordBadge, active && s.recordBadgeActive]}><Text style={[s.recordText, active && s.recordTextActive]}>{recordLabel}</Text></View>
       </View>
