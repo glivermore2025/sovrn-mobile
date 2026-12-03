@@ -26,6 +26,13 @@ const moduleKeys: ModuleKey[] = [
   'demographics',
 ];
 
+const eventModuleKeys: ModuleKey[] = [
+  'connectivity',
+  'device_health',
+  'location_coarse',
+  'activity_rhythm',
+];
+
 function emptyModule(key: ModuleKey, permission?: ModulePermission): DataProfileModule {
   return {
     key,
@@ -41,17 +48,37 @@ export async function getDataProfileOverview(): Promise<DataProfileOverview> {
   const userId = sessionData.session?.user.id;
   const installId = getDeviceInstallId();
 
-  const [permissions, eventResult, locationResult] = await Promise.all([
+  const [permissions, eventSummaries, locationResult] = await Promise.all([
     userId ? getDeviceModulePermissions(userId, installId) : Promise.resolve({}),
     userId
-      ? supabase
-          .from('device_events')
-          .select('module_key, captured_at')
-          .eq('user_id', userId)
-          .eq('device_install_id', installId)
-          .order('captured_at', { ascending: false })
-          .limit(500)
-      : Promise.resolve({ data: [], error: null }),
+      ? Promise.all(
+          eventModuleKeys.map(async (key) => {
+            const [countResult, latestResult] = await Promise.all([
+              supabase
+                .from('device_events')
+                .select('id', { count: 'exact', head: true })
+                .eq('user_id', userId)
+                .eq('device_install_id', installId)
+                .eq('module_key', key),
+              supabase
+                .from('device_events')
+                .select('captured_at')
+                .eq('user_id', userId)
+                .eq('device_install_id', installId)
+                .eq('module_key', key)
+                .order('captured_at', { ascending: false })
+                .limit(1),
+            ]);
+
+            return {
+              key,
+              count: countResult.count ?? 0,
+              lastCollectedAt: latestResult.data?.[0]?.captured_at ?? null,
+              readable: !countResult.error && !latestResult.error,
+            };
+          }),
+        )
+      : Promise.resolve([]),
     Location.getForegroundPermissionsAsync().catch(() => null),
   ]);
 
@@ -59,16 +86,14 @@ export async function getDataProfileOverview(): Promise<DataProfileOverview> {
     moduleKeys.map((key) => [key, emptyModule(key, permissions[key])]),
   ) as Record<ModuleKey, DataProfileModule>;
 
-  for (const event of eventResult.data ?? []) {
-    const key = event.module_key as ModuleKey;
-    if (!modules[key]) continue;
-    modules[key].recordCount = (modules[key].recordCount ?? 0) + 1;
-    modules[key].lastCollectedAt ??= event.captured_at;
+  for (const summary of eventSummaries) {
+    modules[summary.key].recordCount = summary.count;
+    modules[summary.key].lastCollectedAt = summary.lastCollectedAt;
   }
 
   return {
     modules,
     locationPermission: locationResult?.status ?? 'unavailable',
-    eventsReadable: !eventResult.error,
+    eventsReadable: eventSummaries.every((summary) => summary.readable),
   };
 }
