@@ -9,6 +9,37 @@ type AuthCtx = {
 };
 
 const AuthContext = createContext<AuthCtx>({ session: null, initializing: true });
+const SESSION_INIT_TIMEOUT_MS = 8_000;
+
+async function loadInitialSession(): Promise<Session | null> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    const result = await Promise.race([
+      supabase.auth.getSession(),
+      new Promise<null>((resolve) => {
+        timeout = setTimeout(() => resolve(null), SESSION_INIT_TIMEOUT_MS);
+      }),
+    ]);
+
+    if (result === null) {
+      console.warn('Supabase session lookup timed out; continuing without a session.');
+      return null;
+    }
+
+    if (result.error) {
+      console.warn('Supabase session lookup failed', result.error);
+      return null;
+    }
+
+    return result.data.session ?? null;
+  } catch (error) {
+    console.warn('Supabase session lookup threw during startup', error);
+    return null;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -18,9 +49,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
 
     (async () => {
-      const { data } = await supabase.auth.getSession();
+      const initialSession = await loadInitialSession();
       if (!mounted) return;
-      setSession(data.session ?? null);
+      setSession(initialSession);
       setInitializing(false);
     })();
 
