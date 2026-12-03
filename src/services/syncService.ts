@@ -13,6 +13,7 @@ import {
   collectActivityRhythmPayload,
 } from '../lib/eventCollectors';
 import type { SyncResult } from '../types/dataModules';
+import { refreshConnectivityQuality } from './connectivityQuality';
 
 export type DeviceSnapshot = {
   modelName: string | null;
@@ -599,6 +600,10 @@ export async function syncAll(consent: ConsentPreferences): Promise<SyncResult> 
       console.warn('syncAll activity_rhythm collection failed:', err);
       result.events.activity_rhythm = false;
     }
+  }
+
+  if (result.events.connectivity) {
+    await refreshConnectivityQuality();
   }
 
   // Note: demographics are stable profile attributes and are saved to
