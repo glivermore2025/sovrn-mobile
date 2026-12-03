@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useDataContext } from '../src/context/DataContext';
 import { useAuth } from '../src/context/AuthContext';
 import { colors, spacing, radius, font } from '../src/theme';
+import { getConnectivityQuality, type ConnectivityQuality } from '../src/services/connectivityQuality';
 
 export default function IndexScreen() {
   const router = useRouter();
@@ -22,6 +23,16 @@ export default function IndexScreen() {
     claimCurrentDevice,
   } = useDataContext();
   const { session, initializing } = useAuth();
+  const [connectivityQuality, setConnectivityQuality] = React.useState<ConnectivityQuality | null>(null);
+
+  const loadConnectivityQuality = React.useCallback(async () => {
+    const quality = await getConnectivityQuality();
+    setConnectivityQuality(quality);
+  }, []);
+
+  React.useEffect(() => {
+    if (session) void loadConnectivityQuality();
+  }, [session, loadConnectivityQuality]);
 
   if (initializing || !session) return null;
 
@@ -66,6 +77,28 @@ export default function IndexScreen() {
           label={deviceStatus}
           tone={deviceClaimRequired ? 'warning' : deviceId ? 'success' : 'neutral'}
         />
+      </View>
+
+      <View style={s.qualityCard}>
+        <View style={s.qualityHeader}>
+          <View>
+            <Text style={s.sectionKicker}>Last 7 days</Text>
+            <Text style={s.qualityTitle}>Connection quality</Text>
+          </View>
+          <MaterialCommunityIcons name="wifi-check" size={24} color={colors.goldSoft} />
+        </View>
+        {connectivityQuality ? (
+          <View style={s.qualityMetrics}>
+            <QualityMetric
+              label="Uptime"
+              value={connectivityQuality.average_uptime_pct == null ? '—' : `${connectivityQuality.average_uptime_pct}%`}
+            />
+            <QualityMetric label="Disconnects" value={String(connectivityQuality.total_disconnect_count)} />
+            <QualityMetric label="Primary" value={connectivityQuality.primary_network ?? 'Unknown'} />
+          </View>
+        ) : (
+          <Text style={s.qualityEmpty}>Sync connectivity data to build your first quality summary.</Text>
+        )}
       </View>
 
       {!contributing && (
@@ -144,6 +177,17 @@ export default function IndexScreen() {
         <Text style={s.syncButtonText}>{syncing ? 'Syncing data…' : 'Sync data now'}</Text>
       </TouchableOpacity>
 
+      <Pressable style={s.surveyAction} onPress={() => router.push('/surveys')}>
+        <View style={s.surveyActionIcon}>
+          <MaterialCommunityIcons name="clipboard-text-outline" size={20} color={colors.goldSoft} />
+        </View>
+        <View style={s.surveyActionText}>
+          <Text style={s.surveyActionTitle}>Paid surveys</Text>
+          <Text style={s.surveyActionBody}>Share your perspective and earn directly.</Text>
+        </View>
+        <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textTertiary} />
+      </Pressable>
+
       <Pressable style={s.secondaryAction} onPress={() => router.push('/my-data')}>
         <Text style={s.secondaryActionText}>Review my data profile</Text>
         <MaterialCommunityIcons name="arrow-right" size={18} color={colors.goldSoft} />
@@ -166,6 +210,15 @@ function StatusPill({ label, tone }: { label: string; tone: 'success' | 'warning
     <View style={s.statusPill}>
       <View style={[s.dot, dotStyle]} />
       <Text style={s.statusText} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+function QualityMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={s.qualityMetric}>
+      <Text style={s.qualityMetricValue} numberOfLines={1}>{value}</Text>
+      <Text style={s.qualityMetricLabel}>{label}</Text>
     </View>
   );
 }
@@ -218,6 +271,15 @@ const s = StyleSheet.create({
   dotNeutral: { backgroundColor: colors.textMuted },
   statusText: { color: colors.textSecondary, fontSize: font.sm, fontWeight: '600', flexShrink: 1 },
 
+  qualityCard: { backgroundColor: colors.bgRaised, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
+  qualityHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: spacing.lg },
+  qualityTitle: { color: colors.white, fontSize: font.lg, fontWeight: '700', marginTop: 3 },
+  qualityMetrics: { flexDirection: 'row', gap: spacing.sm },
+  qualityMetric: { flex: 1, minWidth: 0, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
+  qualityMetricValue: { color: colors.white, fontSize: font.md, fontWeight: '700', textTransform: 'capitalize' },
+  qualityMetricLabel: { color: colors.textMuted, fontSize: font.xs, marginTop: 4 },
+  qualityEmpty: { color: colors.textTertiary, fontSize: font.sm, lineHeight: 19 },
+
   notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.goldDim, padding: spacing.lg, marginBottom: spacing.xl },
   noticeText: { flex: 1 },
   noticeTitle: { color: colors.white, fontSize: font.md, fontWeight: '700' },
@@ -247,6 +309,12 @@ const s = StyleSheet.create({
   syncButton: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 15 },
   syncButtonText: { color: colors.white, fontSize: font.md, fontWeight: '700' },
   buttonDisabled: { opacity: 0.55 },
+  surveyAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.bgRaised, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, marginTop: spacing.lg },
+  surveyActionIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.goldDim, alignItems: 'center', justifyContent: 'center' },
+  surveyActionText: { flex: 1 },
+  surveyActionTitle: { color: colors.white, fontSize: font.md, fontWeight: '700' },
+  surveyActionBody: { color: colors.textTertiary, fontSize: font.sm, marginTop: 3 },
+
   secondaryAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   secondaryActionText: { color: colors.goldSoft, fontSize: font.sm, fontWeight: '700' },
 
