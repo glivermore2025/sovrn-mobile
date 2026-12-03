@@ -51,7 +51,11 @@ module.exports = {
 
   android: {
     package: 'com.sovrn.mobile',
-    permissions: ['android.permission.INTERNET', 'android.permission.ACCESS_COARSE_LOCATION'],
+    permissions: [
+      'android.permission.INTERNET',
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.PACKAGE_USAGE_STATS',
+    ],
     blockedPermissions: [
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.FOREGROUND_SERVICE',
