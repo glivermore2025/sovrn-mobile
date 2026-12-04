@@ -1,7 +1,18 @@
 // app.config.js
 // Native Gradle builds evaluate this file before Expo's regular environment
-// loader runs, so load the project-root file explicitly as well.
-require('dotenv').config({ path: require('path').join(__dirname, '.env.local') });
+// loader runs. Load project-root variables without relying on a dev dependency.
+const fs = require('fs');
+const path = require('path');
+const localEnvPath = path.join(__dirname, '.env.local');
+
+if (fs.existsSync(localEnvPath)) {
+  for (const line of fs.readFileSync(localEnvPath, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!match || process.env[match[1]]) continue;
+
+    process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
 
 module.exports = {
   name: 'sovrn-mobile',
