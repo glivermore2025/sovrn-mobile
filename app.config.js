@@ -1,6 +1,7 @@
 // app.config.js
-// Expo CLI loads .env files before evaluating this config. Reading process.env
-// here avoids double-loading dotenv and keeps `expo start` output clean.
+// Native Gradle builds evaluate this file before Expo's regular environment
+// loader runs, so load the project-root file explicitly as well.
+require('dotenv').config({ path: require('path').join(__dirname, '.env.local') });
 
 module.exports = {
   name: 'sovrn-mobile',
