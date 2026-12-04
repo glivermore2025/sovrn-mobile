@@ -22,9 +22,27 @@ type Survey = {
   question_json: {
     prompt?: string;
     options?: string[];
+    survey_kind?: string;
+    market_offer?: {
+      module_label?: string;
+      offer_cents?: number;
+      currency?: string;
+      cadence?: string;
+      market_test?: boolean;
+      is_guaranteed?: boolean;
+      disclaimer?: string;
+    };
   };
   reward_cents: number;
 };
+
+function formatOffer(offer: NonNullable<Survey['question_json']['market_offer']>) {
+  if (typeof offer.offer_cents !== 'number') return null;
+
+  const value = `$${(offer.offer_cents / 100).toFixed(2)}`;
+
+  return offer.cadence ? `${value}/${offer.cadence}` : value;
+}
 
 export default function SurveysScreen() {
   const router = useRouter();
@@ -123,6 +141,8 @@ export default function SurveysScreen() {
         surveys.map((survey) => {
           const completed = completedIds.includes(survey.id);
           const options = survey.question_json?.options ?? [];
+          const marketOffer = survey.question_json?.market_offer;
+          const offerValue = marketOffer ? formatOffer(marketOffer) : null;
 
           return (
             <View key={survey.id} style={s.surveyCard}>
@@ -132,6 +152,25 @@ export default function SurveysScreen() {
               </View>
               <Text style={s.surveyTitle}>{survey.title}</Text>
               {survey.description ? <Text style={s.surveyDescription}>{survey.description}</Text> : null}
+
+              {marketOffer ? (
+                <View style={s.marketOfferCard}>
+                  <View style={s.marketOfferHeader}>
+                    <View style={s.marketOfferLabelWrap}>
+                      <MaterialCommunityIcons name="chart-line-variant" size={18} color={colors.goldSoft} />
+                      <Text style={s.marketOfferLabel}>
+                        {offerValue ? 'Illustrative market offer' : 'Market preference research'}
+                      </Text>
+                    </View>
+                    {offerValue ? <Text style={s.marketOfferValue}>{offerValue}</Text> : null}
+                  </View>
+                  {marketOffer.module_label ? <Text style={s.marketOfferModule}>{marketOffer.module_label}</Text> : null}
+                  <Text style={s.marketOfferDisclaimer}>
+                    {marketOffer.disclaimer ??
+                      'Market offers can change with demand. This survey does not change your collection or sharing settings.'}
+                  </Text>
+                </View>
+              ) : null}
               <Text style={s.prompt}>{survey.question_json?.prompt ?? 'Choose the answer that fits best.'}</Text>
 
               <View style={s.options}>
@@ -200,6 +239,13 @@ const s = StyleSheet.create({
   rewardValue: { color: colors.goldSoft, fontSize: font.lg, fontWeight: '700' },
   surveyTitle: { color: colors.white, fontSize: font.lg, fontWeight: '700', marginTop: spacing.md },
   surveyDescription: { color: colors.textSecondary, fontSize: font.sm, lineHeight: 19, marginTop: spacing.xs },
+  marketOfferCard: { borderColor: colors.gold, borderWidth: 1, borderRadius: radius.md, backgroundColor: colors.goldDim, padding: spacing.md, marginTop: spacing.lg },
+  marketOfferHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  marketOfferLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
+  marketOfferLabel: { color: colors.goldSoft, fontSize: font.xs, fontWeight: '700', letterSpacing: 0.7, textTransform: 'uppercase', flexShrink: 1 },
+  marketOfferValue: { color: colors.white, fontSize: font.md, fontWeight: '700' },
+  marketOfferModule: { color: colors.white, fontSize: font.sm, fontWeight: '700', marginTop: spacing.sm },
+  marketOfferDisclaimer: { color: colors.textSecondary, fontSize: font.xs, lineHeight: 18, marginTop: spacing.sm },
   prompt: { color: colors.white, fontSize: font.md, fontWeight: '600', lineHeight: 21, marginTop: spacing.lg },
   options: { gap: spacing.sm, marginTop: spacing.md },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, backgroundColor: colors.surface },
