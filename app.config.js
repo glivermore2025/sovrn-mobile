@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const localEnvPath = path.join(__dirname, '.env.local');
+const defaultSupabaseUrl = 'https://lxyozudlxyclpelnavkn.supabase.co';
 
 if (fs.existsSync(localEnvPath)) {
   for (const line of fs.readFileSync(localEnvPath, 'utf8').split(/\r?\n/)) {
@@ -13,6 +14,11 @@ if (fs.existsSync(localEnvPath)) {
     process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
   }
 }
+
+const configuredSupabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim();
+const supabaseUrl = /^https?:\/\//i.test(configuredSupabaseUrl)
+  ? configuredSupabaseUrl
+  : defaultSupabaseUrl;
 
 module.exports = {
   name: 'sovrn-mobile',
@@ -46,7 +52,7 @@ module.exports = {
     // calls `new URL(extra.router.origin)`. If `router.origin` is set to a
     // non-URL string (for example, 'expo'), it throws `TypeError: Invalid URL`
     // during `expo start`. Reintroduce `router` only with a full URL value.
-    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || '',
+    supabaseUrl,
     supabaseAnonKey:
       process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
       process.env.EXPO_PUBLIC_SUPABASE_KEY ||

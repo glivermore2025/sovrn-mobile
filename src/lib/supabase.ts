@@ -4,8 +4,13 @@ import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 
 const env = process.env;
-const supabaseUrl =
-  env.EXPO_PUBLIC_SUPABASE_URL || Constants.expoConfig?.extra?.supabaseUrl || '';
+const isHttpUrl = (value: unknown): value is string =>
+  typeof value === 'string' && /^https?:\/\//i.test(value);
+
+const supabaseUrl = [
+  env.EXPO_PUBLIC_SUPABASE_URL,
+  Constants.expoConfig?.extra?.supabaseUrl,
+].find(isHttpUrl) ?? '';
 const supabaseAnonKey =
   env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
   env.EXPO_PUBLIC_SUPABASE_KEY ||
