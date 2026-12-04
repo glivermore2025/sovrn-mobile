@@ -163,6 +163,9 @@ function CollectionCard({
 }) {
   const active = module?.canCollect ?? false;
   const notCollectingYet = section.key === 'activity_rhythm' && !module?.lastCollectedAt;
+  const summary = section.key === 'activity_rhythm' && !notCollectingYet
+    ? 'Creates an aggregate daily usage summary from Android Usage Access. Sovrn does not collect app names, browsing history, notification content, calls, or messages.'
+    : section.summary;
   const recordLabel = !eventsReadable
     ? 'Unavailable'
     : notCollectingYet
@@ -191,7 +194,7 @@ function CollectionCard({
         </View>
         <View style={[s.recordBadge, active && s.recordBadgeActive]}><Text style={[s.recordText, active && s.recordTextActive]}>{recordLabel}</Text></View>
       </View>
-      <Text style={s.collectionSummary}>{section.summary}</Text>
+      <Text style={s.collectionSummary}>{summary}</Text>
       <View style={s.fieldList}>
         {section.fields.map((field) => (
           <View key={field} style={s.fieldRow}><MaterialCommunityIcons name="check" size={15} color={colors.goldSoft} /><Text style={s.fieldText}>{field}</Text></View>
