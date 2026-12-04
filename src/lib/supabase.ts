@@ -5,11 +5,12 @@ import Constants from 'expo-constants';
 
 const env = process.env;
 const supabaseUrl =
-  env.EXPO_PUBLIC_SUPABASE_URL ?? Constants.expoConfig?.extra?.supabaseUrl ?? '';
+  env.EXPO_PUBLIC_SUPABASE_URL || Constants.expoConfig?.extra?.supabaseUrl || '';
 const supabaseAnonKey =
-  env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
-  env.EXPO_PUBLIC_SUPABASE_KEY ??
-  Constants.expoConfig?.extra?.supabaseAnonKey ?? '';
+  env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
+  env.EXPO_PUBLIC_SUPABASE_KEY ||
+  Constants.expoConfig?.extra?.supabaseAnonKey ||
+  '';
 const SECURE_STORE_CHUNK_SIZE = 1800;
 const chunkCountKey = (key: string) => `${key}.chunks`;
 const chunkKey = (key: string, index: number) => `${key}.chunk.${index}`;
